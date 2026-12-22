@@ -96,6 +96,6 @@ Nếu không làm, các datacenter khác tự hết hạn sau tối đa 5 phút.
 
 ## Giới hạn cần biết
 
-- Cache chỉ hoạt động trên domain thật, **không** hoạt động trên `*.workers.dev`.
+- Địa chỉ thử: https://cafexnews-cloudflare-sport.takhanhthient3.workers.dev (dùng cấu hình mặc định vì không có trong sites.json).
 - Giao diện, CSS, sites.json và ads là bản sao: sửa bên IIS phải chép sang đây rồi deploy.
 - Chi phí: $5/tháng gồm 10 triệu request và 30 triệu ms CPU. Vượt mức: $0.30 mỗi triệu request, $0.02 mỗi triệu ms CPU.

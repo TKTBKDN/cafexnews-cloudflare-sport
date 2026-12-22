@@ -1,7 +1,7 @@
 # ============================================================
 # CẤU HÌNH CLOUDFLARE WORKER - xem README.md
 # ============================================================
-name = "homecafexnews"
+name = "cafexnews-cloudflare-sport"
 main = "src/worker.js"
 compatibility_date = "2026-12-01"
 
