@@ -1,0 +1,17 @@
+{
+  "name": "homecafexnews-cloudflare",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bản Cloudflare Workers của homecafexnews (cùng giao diện, cùng logic)",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "tail": "wrangler tail"
+  },
+  "devDependencies": {
+    "ejs": "^3.1.10",
+    "wrangler": "^4"
+  }
+}

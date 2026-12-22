@@ -1,0 +1,135 @@
+﻿<%
+function stamp(d) {
+  var t = new Date(d);
+  return isNaN(t) ? '' : t.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+var jsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'NewsArticle',
+  headline: article.name,
+  image: [article.avatarLink],
+  datePublished: article.dateTimeStart,
+  dateModified: article.dateTimeStart,
+  author: { '@type': 'Organization', name: siteConfig.siteName },
+  publisher: {
+    '@type': 'Organization',
+    name: siteConfig.siteName,
+    logo: { '@type': 'ImageObject', url: 'https://' + currentHost + '/images/logo.png' }
+  },
+  description: article.summary || article.name.substring(0, 160)
+};
+%>
+<script type="application/ld+json"><%- JSON.stringify(jsonLd).replace(/</g, '\\u003c') %></script>
+
+<article class="story">
+
+  <%- siteConfig.ads.beforeTitle %>
+
+  <header>
+    <h1><%= article.name %></h1>
+    <div class="byline">
+      <strong><%= siteConfig.siteName %></strong>
+      <time datetime="<%= article.dateTimeStart %>"><%= stamp(article.dateTimeStart) %></time>
+      <% if (typeof readingTime !== 'undefined' && readingTime) { %><span><%= readingTime %> min read</span><% } %>
+    </div>
+  </header>
+
+  <%- siteConfig.ads.afterTitle %>
+
+  <% if (article.avatarLink) { %>
+  <figure class="hero">
+    <img src="<%= article.avatarLink %>" alt="<%= article.name.substring(0, 100) %>" width="1200" height="675" fetchpriority="high">
+  </figure>
+  <% } %>
+
+  <div class="prose">
+    <%- article.content %>
+  </div>
+  <script>
+  // Instagram/Twitter iframe tự báo chiều cao thật qua postMessage -> chỉnh iframe vừa khít
+  addEventListener('message', function (e) {
+    if (!/^https:\/\/([a-z0-9-]+\.)*(instagram\.com|twitter\.com|x\.com)$/.test(e.origin)) return;
+    var d = e.data, h = 0;
+    if (typeof d === 'string') { try { d = JSON.parse(d); } catch (_) { return; } }
+    if (!d) return;
+    if (d.type === 'MEASURE' && d.details) h = d.details.height;
+    else if (d['twttr.embed'] && d['twttr.embed'].method === 'twttr.private.resize') h = d['twttr.embed'].params[0].height;
+    if (!(h > 50)) return;
+    var f = document.querySelectorAll('.prose iframe');
+    for (var i = 0; i < f.length; i++) if (f[i].contentWindow === e.source) { f[i].style.height = Math.ceil(h) + 'px'; break; }
+  });
+  // Bài có tweet: chỉ tải widgets.js của Twitter khi người đọc cuộn GẦN tới tweet
+  (function () {
+    var t = document.querySelector('.twitter-tweet');
+    if (!t) return;
+    function load() {
+      if (window.__twLoaded) return; window.__twLoaded = 1;
+      var s = document.createElement('script'); s.async = true; s.src = 'https://platform.twitter.com/widgets.js';
+      document.body.appendChild(s);
+    }
+    if (!('IntersectionObserver' in window)) return load();
+    var io = new IntersectionObserver(function (es) {
+      if (es.some(function (x) { return x.isIntersecting; })) { io.disconnect(); load(); }
+    }, { rootMargin: '800px 0px' });
+    document.querySelectorAll('.twitter-tweet').forEach(function (el) { io.observe(el); });
+  })();
+  </script>
+
+  <% if (hasSecondArticle && secondArticle) { %>
+  <%#
+    Bài viết thứ 2 nằm trong <template>: trình duyệt KHÔNG dựng DOM, KHÔNG tải ảnh
+    cho tới khi gọi toggleSecondArticle() (ví dụ từ nút id="btnContinue").
+  %>
+  <div id="adEndContentBefore"><%- siteConfig.ads.endContent %></div>
+  <template id="secondArticleTpl">
+    <section class="next-story" id="secondArticle">
+      <h2 class="label">Up Next</h2>
+      <h2 class="next-title"><%= secondArticle.name %></h2>
+      <div class="byline">
+        <strong><%= siteConfig.siteName %></strong>
+        <time datetime="<%= secondArticle.dateTimeStart %>"><%= stamp(secondArticle.dateTimeStart) %></time>
+      </div>
+      <% if (secondArticle.avatarLink) { %>
+      <figure class="hero">
+        <img src="<%= secondArticle.avatarLink %>" alt="<%= secondArticle.name.substring(0, 100) %>" width="1200" height="675" loading="lazy" decoding="async">
+      </figure>
+      <% } %>
+      <div class="prose"><%- secondArticle.content %></div>
+      <div id="adEndContentAfter"></div>
+    </section>
+  </template>
+  <div id="secondArticleSlot"></div>
+  <script>
+  function toggleSecondArticle() {
+    var s = document.getElementById('secondArticle');
+    var btn = document.getElementById('btnContinue');
+    var adBefore = document.getElementById('adEndContentBefore');
+    if (!s) {
+      document.getElementById('secondArticleSlot').appendChild(document.getElementById('secondArticleTpl').content.cloneNode(true));
+      s = document.getElementById('secondArticle');
+      var adAfter = document.getElementById('adEndContentAfter');
+      if (adBefore && adAfter) { adAfter.innerHTML = adBefore.innerHTML; adBefore.style.display = 'none'; }
+      if (btn) btn.hidden = true;
+      s.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+  </script>
+  <% } else { %>
+  <%- siteConfig.ads.endContent %>
+  <% } %>
+
+  <div class="share">
+    <span>Share</span>
+    <a href="https://www.facebook.com/sharer/sharer.php?u=<%= encodeURIComponent(canonical) %>" target="_blank" rel="noopener noreferrer">Facebook</a>
+    <a href="https://twitter.com/intent/tweet?url=<%= encodeURIComponent(canonical) %>&amp;text=<%= encodeURIComponent(article.name) %>" target="_blank" rel="noopener noreferrer">X / Twitter</a>
+  </div>
+
+  <div class="feed">
+    <div id="taboola-below-article-thumbnails"></div>
+    <script>
+    window._taboola = window._taboola || [];
+    _taboola.push({ mode: 'alternating-thumbnails-a', container: 'taboola-below-article-thumbnails', placement: 'Below Article Thumbnails', target_type: 'mix' });
+    </script>
+  </div>
+
+</article>

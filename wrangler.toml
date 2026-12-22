@@ -1,0 +1,43 @@
+# ============================================================
+# CẤU HÌNH CLOUDFLARE WORKER - xem README.md
+# ============================================================
+name = "homecafexnews"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+# Tự build (biên dịch template, đóng gói CSS/sites/ads) trước mỗi lần dev/deploy
+[build]
+command = "node scripts/build.mjs"
+# Chỉ theo dõi thư mục nguồn (KHÔNG theo dõi src/generated) để dev không build lặp vô hạn
+watch_dir = ["views", "public", "config", "ads", "scripts"]
+
+[vars]
+# true = nếu Worker lỗi, chuyển request về server gốc (IIS) của domain đó
+FALLBACK_TO_ORIGIN = "true"
+
+# Bật log để xem trên dashboard (Workers > homecafexnews > Logs)
+[observability]
+enabled = true
+
+# ------------------------------------------------------------
+# KV (TÙY CHỌN nhưng NÊN BẬT) - tạo bằng lệnh trong README rồi bỏ dấu # và điền id
+# STALE : lưu bản tốt gần nhất -> API sập vẫn hiện bài/trang chủ
+# CONFIG: sửa cấu hình domain không cần deploy lại
+# ------------------------------------------------------------
+# [[kv_namespaces]]
+# binding = "STALE"
+# id = "DIEN_ID_KV_STALE"
+#
+# [[kv_namespaces]]
+# binding = "CONFIG"
+# id = "DIEN_ID_KV_CONFIG"
+
+# ------------------------------------------------------------
+# DOMAIN CHẠY TRÊN WORKER - thêm dần từng domain (thử 1 domain trước)
+# Domain KHÔNG có trong đây vẫn chạy bằng server IIS như cũ.
+# ------------------------------------------------------------
+# routes = [
+#   { pattern = "celedaily.cafex.biz/*", zone_name = "cafex.biz" },
+# ]
+
+# Khóa purge: KHÔNG ghi ở đây. Đặt bằng lệnh:  npx wrangler secret put PURGE_KEY

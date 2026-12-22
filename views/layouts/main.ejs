@@ -1,0 +1,101 @@
+<%
+var isArticle = typeof article !== 'undefined' && article;
+var isHome = typeof newsGroups !== 'undefined';
+var desc = typeof description !== 'undefined' ? description : '';
+var fullTitle = isArticle && article.userCode ? title + ' - ' + article.userCode : title;
+var lcpImage = isArticle ? article.avatarLink : (isHome && typeof lead !== 'undefined' && lead ? lead.avatarLink : null);
+%><!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= fullTitle %></title>
+<style><%- inlineCss %></style>
+<% if (lcpImage) { %><link rel="preload" as="image" href="<%= lcpImage %>" fetchpriority="high">
+<% } %><link rel="preconnect" href="https://file.lifenews247.com">
+<link rel="preconnect" href="https://cdn.adsconex.com">
+<link rel="preconnect" href="https://adsconex.com">
+<link rel="dns-prefetch" href="https://www.googletagmanager.com">
+<% if (isArticle) { %><link rel="dns-prefetch" href="https://cdn.taboola.com">
+<% } %>
+<meta name="description" content="<%= desc %>">
+<meta name="theme-color" content="#fbf9f4" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#15130f" media="(prefers-color-scheme: dark)">
+<% if (typeof canonical !== 'undefined') { %><link rel="canonical" href="<%= canonical %>">
+<meta property="og:url" content="<%= canonical %>">
+<% } %><meta property="og:type" content="<%= isArticle ? 'article' : 'website' %>">
+<meta property="og:title" content="<%= fullTitle %>">
+<meta property="og:description" content="<%= desc %>">
+<meta property="og:site_name" content="<%= siteConfig.siteName %>">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="<%= title %>">
+<meta name="twitter:description" content="<%= desc %>">
+<% if (isArticle && article.avatarLink) { %><meta property="og:image" content="<%= article.avatarLink %>">
+<meta name="twitter:image" content="<%= article.avatarLink %>">
+<% } %><link rel="icon" type="image/png" href="/images/favicon.png">
+<% if (siteConfig.headerScripts) { %><%- siteConfig.headerScripts %>
+<% } %><% if (isArticle) { %>
+<script>
+window._taboola = window._taboola || [];
+_taboola.push({article:'auto'});
+// Taboola nằm cuối bài: tải loader SAU khi trang load xong (hoặc tối đa 3s),
+// nhường băng thông lúc đầu cho nội dung bài + banner Adsconex. Hàng đợi _taboola giữ nguyên.
+(function () {
+  var done = false;
+  function loadTaboola() {
+    if (done || document.getElementById('tb_loader_script')) return;
+    done = true;
+    var e = document.createElement('script');
+    e.async = 1; e.src = '//cdn.taboola.com/libtrc/metaconex-network/loader.js'; e.id = 'tb_loader_script';
+    document.head.appendChild(e);
+  }
+  if (document.readyState === 'complete') loadTaboola();
+  else { window.addEventListener('load', loadTaboola); setTimeout(loadTaboola, 3000); }
+})();
+if(window.performance && typeof window.performance.mark == 'function'){window.performance.mark('tbl_ic');}
+</script>
+<% } %>
+</head>
+<body>
+<% if (siteConfig.config && siteConfig.config.gtmId) { %><noscript><iframe src="https://www.googletagmanager.com/ns.html?id=<%= siteConfig.config.gtmId %>" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+<% } %><% if (isHome) { %>
+<header class="mast">
+  <div class="wrap mast-in">
+    <span class="mast-date"><%= new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) %></span>
+    <a href="/" class="brand"><%= siteConfig.siteName %></a>
+    <nav class="mast-nav">
+      <a href="/">Front Page</a>
+      <a href="/page/contact">Contact</a>
+      <a href="/page/terms">Terms</a>
+      <a href="/page/privacy">Privacy</a>
+    </nav>
+  </div>
+</header>
+<% } else { %>
+<% if (isArticle) { %><div class="progress" aria-hidden="true"></div><% } %>
+<header class="bar">
+  <div class="wrap bar-in">
+    <a href="/" class="brand"><%= siteConfig.siteName %></a>
+    <a href="/" class="bar-link">More stories &rarr;</a>
+  </div>
+</header>
+<% } %>
+<main>
+<%- body %>
+</main>
+<footer class="foot">
+  <div class="wrap">
+    <a href="/" class="brand"><%= siteConfig.siteName %></a>
+    <nav class="foot-links">
+      <a href="/page/contact">Contact Us</a>
+      <a href="/page/terms">Terms &amp; Conditions</a>
+      <a href="/page/privacy">Privacy Policy</a>
+    </nav>
+    <small>&copy; <%= new Date().getFullYear() %> <%= siteConfig.siteName %>. All rights reserved.</small>
+  </div>
+</footer>
+<% if (isArticle) { %>
+<script>window._taboola = window._taboola || []; _taboola.push({flush: true});</script>
+<% } %>
+</body>
+</html>

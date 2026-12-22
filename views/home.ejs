@@ -1,0 +1,55 @@
+<%
+// Giữ NGUYÊN công thức URL cũ để không đổi link bài viết
+function url(a) { return '/' + a.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').substring(0, 50) + '-' + a.id; }
+function day(d) { var t = new Date(d); return isNaN(t) ? '' : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); }
+%>
+<% if (newsGroups && newsGroups.length > 0 && lead) { %>
+<div class="wrap home">
+
+  <section class="front">
+    <article class="lead">
+      <a href="<%= url(lead) %>">
+        <img class="lead-img" src="<%= lead.avatarLink %>" alt="<%= lead.name.substring(0, 100) %>" width="900" height="600" fetchpriority="high">
+        <span class="kicker">Top Story</span>
+        <h2 class="clamp"><%= lead.name %></h2>
+        <time class="meta" datetime="<%= lead.dateTimeStart %>"><%= day(lead.dateTimeStart) %></time>
+      </a>
+    </article>
+
+    <% if (briefs && briefs.length) { %>
+    <aside class="briefs">
+      <h2 class="label">Most Read</h2>
+      <ol>
+        <% briefs.forEach(function (a) { %>
+        <li><a href="<%= url(a) %>"><span class="t clamp"><%= a.name %></span></a></li>
+        <% }); %>
+      </ol>
+    </aside>
+    <% } %>
+  </section>
+
+  <% newsGroups.forEach(function (group) { if (!group.detail || !group.detail.length) return; %>
+  <section class="desk">
+    <h2 class="desk-head"><%= group.groupName %></h2>
+    <div class="rows">
+      <% group.detail.forEach(function (a) { %>
+      <article class="row">
+        <a href="<%= url(a) %>">
+          <div>
+            <h3 class="clamp"><%= a.name %></h3>
+            <time class="meta" datetime="<%= a.dateTimeStart %>"><%= day(a.dateTimeStart) %></time>
+          </div>
+          <img src="<%= a.avatarLink %>" alt="" width="104" height="104" loading="lazy" decoding="async">
+        </a>
+      </article>
+      <% }); %>
+    </div>
+  </section>
+  <% }); %>
+
+</div>
+<% } else { %>
+<div class="wrap">
+  <div class="no-content"><p>No articles available. Please check back later.</p></div>
+</div>
+<% } %>
