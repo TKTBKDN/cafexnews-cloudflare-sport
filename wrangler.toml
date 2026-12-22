@@ -24,10 +24,11 @@ enabled = true
 # STALE : lưu bản tốt gần nhất -> API sập vẫn hiện bài/trang chủ
 # CONFIG: sửa cấu hình domain không cần deploy lại
 # ------------------------------------------------------------
-# [[kv_namespaces]]
-# binding = "STALE"
-# id = "DIEN_ID_KV_STALE"
-#
+# Kho KV "cafexnews-sport-state" (Default account)
+[[kv_namespaces]]
+binding = "STALE"
+id = "0bc56e7decbe41ec9f32d188746e5faa"
+
 # [[kv_namespaces]]
 # binding = "CONFIG"
 # id = "DIEN_ID_KV_CONFIG"

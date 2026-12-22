@@ -23,7 +23,8 @@ const DEFAULTS = {
     TTL_ARTICLE: 600,
     TTL_STALE: 60,
     TTL_NOT_FOUND: 60,
-    STALE_WRITE_EVERY: 3600,          // mỗi bài ghi KV tối đa 1 lần/giờ/datacenter (tiết kiệm phí ghi KV)
+    STALE_WRITE_EVERY: 6 * 3600,      // bản trong KV cũ hơn 6 giờ mới ghi lại (toàn cầu) -> tiết kiệm phí ghi
+    STALE_CHECK_EVERY: 24 * 3600,     // mỗi datacenter/domain kiểm tra KV tối đa 1 lần/ngày/bài -> tiết kiệm phí đọc
     STALE_KEEP: 60 * 60 * 24 * 30     // bản cũ giữ 30 ngày
 };
 
@@ -68,11 +69,18 @@ async function stalePut(env, ctx, base, k, data) {
     if (!env.STALE) return;
     const c = cfg(env);
     const marker = `${base}/__cache/stale-written/${encodeURIComponent(k)}`;
-    if (await caches.default.match(marker)) return; // vừa ghi gần đây
-    ctx.waitUntil(Promise.all([
-        env.STALE.put(k, JSON.stringify(data), { expirationTtl: c.STALE_KEEP }),
-        caches.default.put(marker, new Response('1', { headers: { 'Cache-Control': `public, max-age=${c.STALE_WRITE_EVERY}` } }))
-    ]).catch(e => console.error('Ghi KV STALE lỗi:', e.message)));
+    if (await caches.default.match(marker)) return; // datacenter này vừa kiểm tra gần đây
+    ctx.waitUntil((async () => {
+        // Đọc thời điểm ghi của bản trong KV (metadata) -> chỉ ghi khi bản đó đã cũ.
+        // Nhờ vậy dù có bao nhiêu datacenter/domain, mỗi bài chỉ bị ghi khoảng 4 lần/ngày.
+        const { value, metadata } = await env.STALE.getWithMetadata(k, 'stream');
+        if (value) await value.cancel();
+        const now = Date.now();
+        if (!metadata || !metadata.t || now - metadata.t > c.STALE_WRITE_EVERY * 1000) {
+            await env.STALE.put(k, JSON.stringify(data), { expirationTtl: c.STALE_KEEP, metadata: { t: now } });
+        }
+        await caches.default.put(marker, new Response('1', { headers: { 'Cache-Control': `public, max-age=${c.STALE_CHECK_EVERY}` } }));
+    })().catch(e => console.error('Ghi KV STALE lỗi:', e.message)));
 }
 
 // ---------- Gộp request trùng ----------
@@ -230,6 +238,7 @@ export async function purgeArticle(env, base, articleId, slug) {
         cacheDelete(`${base}/__cache/news-list`),
         slug ? cacheDelete(`${base}/${slug}`) : false,
         cacheDelete(`${base}/`),
+        cacheDelete(`${base}/__cache/stale-written/${encodeURIComponent(`a:${articleId}`)}`),
         env.STALE ? env.STALE.delete(`a:${articleId}`).then(() => true).catch(() => false) : false
     ]);
     return results.some(Boolean);
