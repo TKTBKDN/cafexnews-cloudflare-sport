@@ -77,17 +77,17 @@ Domain mới vẫn phải được thêm vào `routes` mới chạy bằng Worke
 
 | Trang | Ở Cloudflare | Ở trình duyệt người đọc |
 |---|---|---|
-| Bài viết | **30 ngày** | 60 giây |
+| Bài viết | 10 phút | 60 giây |
 | Trang chủ | 5 phút | 60 giây |
 | Đang dùng bản dự phòng (API lỗi) | 60 giây | 60 giây |
 | Trang lỗi / 404 | không cache | không cache |
 
-- Mỗi lần deploy có thay đổi (giao diện, mã quảng cáo, sites.json, code) thì cache HTML **tự làm mới**, không phải chờ 30 ngày.
+- Mỗi lần deploy có thay đổi (giao diện, mã quảng cáo, sites.json, code) thì cache HTML **tự làm mới**.
 - Cài đặt zone **Caching → Configuration → Browser Cache TTL** phải là **Respect Existing Headers**, nếu không trình duyệt sẽ giữ trang lâu hơn 60 giây.
 
 ## Xóa bài
 
-Vì bài được cache 30 ngày, **sau khi xóa bài trên API + backup phải purge**:
+Bài tự hết cache sau tối đa 10 phút. Muốn bài biến mất **ngay** sau khi xóa trên API + backup thì purge:
 
 dashboard → zone `hotnewsus24h.com` → **Caching → Configuration → Purge Cache → Custom Purge → Tag**, nhập:
 ```
@@ -104,7 +104,7 @@ Bài phụ nhúng trong trang bài khác cũng được gắn tag, nên purge b�
 
 | Tình huống | Kết quả |
 |---|---|
-| API bình thường | Bài cache 30 ngày, trang chủ 5 phút ở edge |
+| API bình thường | Bài cache 10 phút, trang chủ 5 phút ở edge |
 | API chậm/lỗi | Gọi backup CDN |
 | API + backup đều lỗi | Dùng bản cũ trong KV, cache 60 giây để tự hồi phục |
 | Không có bản cũ | 503, không cache |

@@ -109,7 +109,7 @@ async function handle(request, env, ctx) {
 // - Thời gian giữ ở Cloudflare (X-Edge-TTL) tách riêng với thời gian giữ ở trình duyệt (luôn ngắn)
 // - Cache-Tag "a-<id>": xóa 1 bài ở MỌI domain + MỌI datacenter bằng Purge theo Tag
 const EDGE_TTL = {
-    article: 30 * 24 * 3600,   // bài viết: 30 ngày (bài hầu như không sửa; xóa bài -> purge theo tag)
+    article: 600,              // bài viết: 10 phút (xóa bài muốn mất ngay -> purge theo tag)
     home: 300                  // trang chủ: 5 phút (có bài mới liên tục)
 };
 
