@@ -73,21 +73,38 @@ Ngoài ra `FALLBACK_TO_ORIGIN = "true"`: nếu Worker lỗi bất ngờ, request
 
 Domain mới vẫn phải được thêm vào `routes` mới chạy bằng Worker.
 
+## Thời gian cache
+
+| Trang | Ở Cloudflare | Ở trình duyệt người đọc |
+|---|---|---|
+| Bài viết | **30 ngày** | 60 giây |
+| Trang chủ | 5 phút | 60 giây |
+| Đang dùng bản dự phòng (API lỗi) | 60 giây | 60 giây |
+| Trang lỗi / 404 | không cache | không cache |
+
+- Mỗi lần deploy có thay đổi (giao diện, mã quảng cáo, sites.json, code) thì cache HTML **tự làm mới**, không phải chờ 30 ngày.
+- Cài đặt zone **Caching → Configuration → Browser Cache TTL** phải là **Respect Existing Headers**, nếu không trình duyệt sẽ giữ trang lâu hơn 60 giây.
+
 ## Xóa bài
 
-```
-https://<domain>/_purge/<slug-bài>?key=<PURGE_KEY>
-```
+Vì bài được cache 30 ngày, **sau khi xóa bài trên API + backup phải purge**:
 
-Lệnh này xóa cache bài, trang chủ và bản dự phòng trong KV. Lưu ý: cache của Worker **nằm riêng ở từng datacenter**.
-Muốn xóa ở mọi nơi ngay lập tức: dashboard → Caching → Purge Cache → Custom Purge, dán URL bài.
-Nếu không làm, các datacenter khác tự hết hạn sau tối đa 5 phút.
+dashboard → zone `hotnewsus24h.com` → **Caching → Configuration → Purge Cache → Custom Purge → Tag**, nhập:
+```
+a-<12 ký tự cuối của link bài>
+```
+Ví dụ link `/3-low-cost-free-agents-...-c1c41255c97a` thì tag là `a-c1c41255c97a`.
+Lệnh này xóa bài ở **cả 6 domain và mọi datacenter**. Lần mở sau, Worker hỏi API, thấy bài đã xóa thì trả 404 và gỡ luôn bản dự phòng trong KV.
+
+Bài phụ nhúng trong trang bài khác cũng được gắn tag, nên purge bài phụ thì các trang chứa nó cũng được làm mới.
+
+Đường link `https://<domain>/_purge/<slug-bài>?key=<PURGE_KEY>` chỉ xóa ở **1 datacenter, 1 domain** (kèm bản dự phòng KV), nên chỉ dùng phụ.
 
 ## Cách xử lý lỗi (giống bản IIS)
 
 | Tình huống | Kết quả |
 |---|---|
-| API bình thường | Trang được cache 5 phút ở edge |
+| API bình thường | Bài cache 30 ngày, trang chủ 5 phút ở edge |
 | API chậm/lỗi | Gọi backup CDN |
 | API + backup đều lỗi | Dùng bản cũ trong KV, cache 60 giây để tự hồi phục |
 | Không có bản cũ | 503, không cache |

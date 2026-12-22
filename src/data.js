@@ -48,10 +48,10 @@ async function cacheGetJSON(key) {
     }
 }
 
-function cachePutJSON(ctx, key, data, ttl) {
-    const res = new Response(JSON.stringify(data), {
-        headers: { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` }
-    });
+function cachePutJSON(ctx, key, data, ttl, tag) {
+    const headers = { 'Content-Type': 'application/json', 'Cache-Control': `public, max-age=${ttl}` };
+    if (tag) headers['Cache-Tag'] = tag; // để Purge theo Tag xóa luôn dữ liệu bài
+    const res = new Response(JSON.stringify(data), { headers });
     ctx.waitUntil(caches.default.put(key, res).catch(() => {}));
 }
 
@@ -166,7 +166,9 @@ async function loadArticle(env, ctx, base, articleId, key) {
     let backupNotFound = false;
 
     const remember = async (result) => {
-        cachePutJSON(ctx, key, result, c.TTL_ARTICLE);
+        const tags = [`a-${articleId.toLowerCase()}`];
+        for (const a of result.articles.slice(1)) if (a && a.id) tags.push(`a-${String(a.id).toLowerCase()}`);
+        cachePutJSON(ctx, key, result, c.TTL_ARTICLE, tags.join(','));
         await stalePut(env, ctx, base, `a:${articleId}`, result);
         return result;
     };
@@ -231,13 +233,14 @@ async function loadArticle(env, ctx, base, articleId, key) {
  * Xóa cache 1 bài. Lưu ý: Cache API chỉ xóa ở DATACENTER đang xử lý request này;
  * KV (bản cũ) thì xóa toàn cầu. Muốn xóa HTML ở mọi nơi: Purge trên dashboard Cloudflare.
  */
-export async function purgeArticle(env, base, articleId, slug) {
+export async function purgeArticle(env, base, articleId, slug, buildId) {
+    const html = `${base}/__v/${buildId}`; // khóa cache HTML (xem cachedHtml trong worker.js)
     const results = await Promise.all([
         cacheDelete(`${base}/__cache/article/${articleId}`),
         cacheDelete(`${base}/__cache/nf/${articleId}`),
         cacheDelete(`${base}/__cache/news-list`),
-        slug ? cacheDelete(`${base}/${slug}`) : false,
-        cacheDelete(`${base}/`),
+        slug ? cacheDelete(`${html}/${slug}`) : false,
+        cacheDelete(`${html}/`),
         cacheDelete(`${base}/__cache/stale-written/${encodeURIComponent(`a:${articleId}`)}`),
         env.STALE ? env.STALE.delete(`a:${articleId}`).then(() => true).catch(() => false) : false
     ]);

@@ -9,6 +9,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import crypto from 'node:crypto';
 import ejs from 'ejs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -94,7 +95,16 @@ const assets =
     `export const SITES = ${JSON.stringify(sites)};\n` +
     `export const ADS_CONTENTS = ${JSON.stringify(contents)};\n` +
     `export const ADS_INDEX = ${JSON.stringify(index)};\n`;
-writeIfChanged(path.join(OUT, 'assets.js'), assets);
+
+// ---------- 5. BUILD_ID: mã phiên bản theo NỘI DUNG (template + css + sites + code src) ----------
+// Dùng trong khóa cache HTML: đổi giao diện/mã quảng cáo/code -> mã đổi -> trang tự render mới,
+// không phải chờ hết cache 30 ngày. Không đổi gì -> mã giữ nguyên (không làm rỗng cache vô cớ).
+const hash = crypto.createHash('sha1').update(tpl).update(assets);
+for (const f of fs.readdirSync(path.join(ROOT, 'src')).filter(f => f.endsWith('.js')).sort()) {
+    hash.update(fs.readFileSync(path.join(ROOT, 'src', f)));
+}
+const BUILD_ID = hash.digest('hex').slice(0, 10);
+writeIfChanged(path.join(OUT, 'assets.js'), assets + `export const BUILD_ID = ${JSON.stringify(BUILD_ID)};\n`);
 
 console.log(`✅ Build xong: ${Object.keys(VIEWS).length} template, ${Object.keys(sites).length} domain, ` +
-    `${Object.keys(index).length} ads.txt (${contents.length} nội dung khác nhau), CSS ${css.length} bytes`);
+    `${Object.keys(index).length} ads.txt (${contents.length} nội dung khác nhau), CSS ${css.length} bytes, BUILD_ID ${BUILD_ID}`);

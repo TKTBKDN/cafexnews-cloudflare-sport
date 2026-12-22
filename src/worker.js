@@ -6,7 +6,7 @@ import { getSiteConfig } from './site-config.js';
 import { fetchNewsList, fetchArticle, purgeArticle } from './data.js';
 import { insertContentAds, lazyImages, readingMinutes } from './content.js';
 import { renderPage, htmlResponse } from './render.js';
-import { ADS_CONTENTS, ADS_INDEX } from './generated/assets.js';
+import { ADS_CONTENTS, ADS_INDEX, BUILD_ID } from './generated/assets.js';
 
 export default {
     async fetch(request, env, ctx) {
@@ -76,11 +76,11 @@ async function handle(request, env, ctx) {
         const slug = decodeURIComponent(purge[1]);
         const articleId = slug.slice(-12);
         if (!/^[a-f0-9]{12}$/i.test(articleId)) return new Response('ID bài không hợp lệ', { status: 400, headers: noStore });
-        const had = await purgeArticle(env, base, articleId, slug.length > 12 ? slug : null);
+        const had = await purgeArticle(env, base, articleId, slug.length > 12 ? slug : null, BUILD_ID);
         return new Response(
-            `Đã xóa cache cho bài ${articleId}${had ? '' : ' (không có trong cache)'} tại datacenter này + bản cũ trong KV.\n` +
-            `Muốn xóa ở MỌI datacenter ngay: Cloudflare dashboard > Caching > Purge Cache > Custom Purge URL:\n` +
-            `  ${base}/${slug.length > 12 ? slug : '<link-bài>'}\n  ${base}/__cache/article/${articleId}\n`,
+            `Đã xóa cache bài ${articleId}${had ? '' : ' (không có trong cache)'} tại datacenter này + bản dự phòng trong KV.\n` +
+            `Muốn xóa ở MỌI domain + MỌI datacenter: Cloudflare dashboard > zone hotnewsus24h.com > Caching >\n` +
+            `  Purge Cache > Custom Purge > Tag:  a-${articleId.toLowerCase()}\n`,
             { headers: noStore });
     }
 
@@ -103,23 +103,53 @@ async function handle(request, env, ctx) {
     return finish(errorPage(404, 'Page not found', 'The page you are looking for does not exist.', site, host), isHead);
 }
 
-// ---------- Cache HTML tại datacenter (bỏ query string: ?fbclid=... không làm hụt cache) ----------
+// ---------- Cache HTML tại datacenter ----------
+// - Bỏ query string: ?fbclid=... không làm hụt cache
+// - Khóa có BUILD_ID: deploy giao diện/mã quảng cáo mới -> tự dùng cache mới, không phải chờ 30 ngày
+// - Thời gian giữ ở Cloudflare (X-Edge-TTL) tách riêng với thời gian giữ ở trình duyệt (luôn ngắn)
+// - Cache-Tag "a-<id>": xóa 1 bài ở MỌI domain + MỌI datacenter bằng Purge theo Tag
+const EDGE_TTL = {
+    article: 30 * 24 * 3600,   // bài viết: 30 ngày (bài hầu như không sửa; xóa bài -> purge theo tag)
+    home: 300                  // trang chủ: 5 phút (có bài mới liên tục)
+};
+
 async function cachedHtml(request, ctx, isHead, render) {
     const url = new URL(request.url);
-    const cacheKey = new Request(url.origin + url.pathname, { method: 'GET' });
+    const cacheKey = new Request(`${url.origin}/__v/${BUILD_ID}${url.pathname}`, { method: 'GET' });
     const hit = await caches.default.match(cacheKey);
     if (hit) {
         const res = new Response(isHead ? null : hit.body, hit);
+        res.headers.set('Cache-Control', hit.headers.get('X-Browser-CC') || 'public, max-age=60');
+        for (const h of ['X-Browser-CC', 'Cache-Tag']) res.headers.delete(h);
         res.headers.set('X-Worker-Cache', 'HIT');
         return res;
     }
 
     const res = await render();
-    if (res.status === 200 && !/no-store/.test(res.headers.get('Cache-Control') || '')) {
-        ctx.waitUntil(caches.default.put(cacheKey, res.clone()).catch(() => {}));
+    const edgeTtl = parseInt(res.headers.get('X-Edge-TTL') || '0', 10);
+    const tags = res.headers.get('X-Cache-Tags');
+    res.headers.delete('X-Edge-TTL');
+    res.headers.delete('X-Cache-Tags');
+
+    const browserCC = res.headers.get('Cache-Control') || '';
+    if (res.status === 200 && edgeTtl > 0 && !/no-store/.test(browserCC)) {
+        const copy = new Response(res.clone().body, res);
+        copy.headers.set('Cache-Control', `public, max-age=${edgeTtl}`);
+        copy.headers.set('X-Browser-CC', browserCC);
+        if (tags) copy.headers.set('Cache-Tag', tags);
+        ctx.waitUntil(caches.default.put(cacheKey, copy).catch(() => {}));
     }
     res.headers.set('X-Worker-Cache', 'MISS');
     return finish(res, isHead);
+}
+
+/** Đánh dấu thời gian giữ ở Cloudflare + tag cho cachedHtml (header nội bộ, không gửi ra ngoài) */
+function edgeCache(res, ttl, tags) {
+    if (res.status === 200 && ttl > 0) {
+        res.headers.set('X-Edge-TTL', String(ttl));
+        if (tags && tags.length) res.headers.set('X-Cache-Tags', tags.join(','));
+    }
+    return res;
 }
 
 function finish(res, isHead) {
@@ -153,7 +183,8 @@ async function renderHome(env, ctx, base, host, site) {
     }, site, host);
 
     if (all.length === 0) return htmlResponse(html, 503, 0, { 'Retry-After': '60' });
-    return htmlResponse(html, 200, newsData.stale ? 60 : 300);
+    return edgeCache(htmlResponse(html, 200, newsData.stale ? 60 : 300),
+        newsData.stale ? 60 : EDGE_TTL.home, ['home']);
 }
 
 // ---------- Render bài viết ----------
@@ -180,5 +211,10 @@ async function renderArticle(env, ctx, base, host, site, slug, articleId) {
         publishedDate: main.dateTimeStart
     }, site, host);
 
-    return htmlResponse(html, 200, result.stale ? 60 : 300);
+    // Tag cả bài phụ (nhúng trong trang): xóa bài phụ cũng làm mới trang này
+    const tags = ['article', `a-${articleId.toLowerCase()}`];
+    if (second && second.id) tags.push(`a-${String(second.id).toLowerCase()}`);
+    // Bản dự phòng (API đang lỗi) chỉ giữ 60 giây để tự cập nhật khi API sống lại
+    return edgeCache(htmlResponse(html, 200, result.stale ? 60 : 300),
+        result.stale ? 60 : EDGE_TTL.article, tags);
 }
