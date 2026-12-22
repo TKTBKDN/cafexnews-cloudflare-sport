@@ -77,7 +77,7 @@ Domain mới vẫn phải được thêm vào `routes` mới chạy bằng Worke
 
 | Trang | Ở Cloudflare | Ở trình duyệt người đọc |
 |---|---|---|
-| Bài viết | 10 phút | 60 giây |
+| Bài viết | **5 ngày** | 60 giây |
 | Trang chủ | 5 phút | 60 giây |
 | Đang dùng bản dự phòng (API lỗi) | 60 giây | 60 giây |
 | Trang lỗi / 404 | không cache | không cache |
@@ -87,7 +87,8 @@ Domain mới vẫn phải được thêm vào `routes` mới chạy bằng Worke
 
 ## Xóa bài
 
-Bài tự hết cache sau tối đa 10 phút. Muốn bài biến mất **ngay** sau khi xóa trên API + backup thì purge:
+Bài được cache **5 ngày**, nên **sau khi xóa (hoặc sửa) bài trên API + backup BẮT BUỘC phải purge**, nếu không bài còn hiện tới 5 ngày.
+(Đã test 22/12/2026: purge 1 tag xóa bài ở cả 3 domain đang cache.)
 
 dashboard → zone `hotnewsus24h.com` → **Caching → Configuration → Purge Cache → Custom Purge → Tag**, nhập:
 ```
@@ -104,7 +105,7 @@ Bài phụ nhúng trong trang bài khác cũng được gắn tag, nên purge b�
 
 | Tình huống | Kết quả |
 |---|---|
-| API bình thường | Bài cache 10 phút, trang chủ 5 phút ở edge |
+| API bình thường | Bài cache 5 ngày, trang chủ 5 phút ở edge |
 | API chậm/lỗi | Gọi backup CDN |
 | API + backup đều lỗi | Dùng bản cũ trong KV, cache 60 giây để tự hồi phục |
 | Không có bản cũ | 503, không cache |
