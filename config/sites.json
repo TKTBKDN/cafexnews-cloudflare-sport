@@ -1,9 +1,9 @@
 {
   "_HUONG_DAN": "Moi domain 1 dong. Cac khoa: siteName, googleTagId, adsconexVerification, adsconexRunId, gtmId, plausibleScript. Bo trong khoa nao thi lay mac dinh (siteName tu sinh tu subdomain). Ban Cloudflare: sua xong phai push len GitHub de deploy.",
-  "hotnewsvip.cafex.biz": {"googleTagId": "G-TC6ZMH6P6M", "adsconexVerification": "j2PlOHbzwX", "plausibleScript": ""},
-  "newsamazing.cafex.biz": {"googleTagId": "G-SZKHZQMB8R", "adsconexVerification": "EO4EWPvVk9", "plausibleScript": ""},
-  "lovenewsvip.cafex.biz": {"googleTagId": "G-M077TNXCCL", "adsconexVerification": "Ae9dUGSFXi", "plausibleScript": ""},
-  "usnewsamazing.cafex.biz": {"googleTagId": "G-MLNLW1KMZW", "adsconexVerification": "mS0i8LgD2d", "plausibleScript": ""},
-  "newsuspro.cafex.biz": {"googleTagId": "G-6ZMW4MZYQV", "adsconexVerification": "RKUTHv06ll", "plausibleScript": ""},
-  "hotnewsuspro.cafex.biz": {"googleTagId": "G-DNVYXHRTQ5", "adsconexVerification": "9JYrpda9YA", "plausibleScript": ""}
+  "hotnewsvip.cafex.biz": {"siteName": "HotNews VIP", "googleTagId": "G-TC6ZMH6P6M", "adsconexVerification": "j2PlOHbzwX", "plausibleScript": ""},
+  "newsamazing.cafex.biz": {"siteName": "Amazing News", "googleTagId": "G-SZKHZQMB8R", "adsconexVerification": "EO4EWPvVk9", "plausibleScript": ""},
+  "lovenewsvip.cafex.biz": {"siteName": "LoveNews VIP", "googleTagId": "G-M077TNXCCL", "adsconexVerification": "Ae9dUGSFXi", "plausibleScript": ""},
+  "usnewsamazing.cafex.biz": {"siteName": "US Amazing News", "googleTagId": "G-MLNLW1KMZW", "adsconexVerification": "mS0i8LgD2d", "plausibleScript": ""},
+  "newsuspro.cafex.biz": {"siteName": "NewsUS Pro", "googleTagId": "G-6ZMW4MZYQV", "adsconexVerification": "RKUTHv06ll", "plausibleScript": ""},
+  "hotnewsuspro.cafex.biz": {"siteName": "HotNews US Pro", "googleTagId": "G-DNVYXHRTQ5", "adsconexVerification": "9JYrpda9YA", "plausibleScript": ""}
 }
