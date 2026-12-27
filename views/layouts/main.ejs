@@ -3,7 +3,7 @@ var isArticle = typeof article !== 'undefined' && article;
 var isHome = typeof newsGroups !== 'undefined';
 var desc = typeof description !== 'undefined' ? description : '';
 var fullTitle = isArticle && article.userCode ? title + ' - ' + article.userCode : title;
-var lcpImage = isArticle ? article.avatarLink : (isHome && typeof lead !== 'undefined' && lead ? lead.avatarLink : null);
+var lcpImage = isArticle ? (story && story.number > 1 ? null : article.avatarLink) : (isHome && typeof lead !== 'undefined' && lead ? lead.avatarLink : null);
 %><!DOCTYPE html>
 <html lang="en">
 <head>

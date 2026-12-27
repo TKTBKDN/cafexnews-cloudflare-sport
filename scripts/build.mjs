@@ -31,7 +31,8 @@ const LOCALS = [
     'siteConfig', 'currentHost',
     'newsGroups', 'lead', 'briefs',
     'article', 'secondArticle', 'hasSecondArticle', 'readingTime', 'publishedDate',
-    'message'
+    'message',
+    'story'
 ];
 
 const VIEWS = {
@@ -48,7 +49,9 @@ let tpl = '// TỰ SINH bởi scripts/build.mjs - KHÔNG sửa tay. Sửa file t
 for (const [name, file] of Object.entries(VIEWS)) {
     const filename = path.join(ROOT, 'views', file);
     // Bỏ ký tự BOM đầu file (EJS bản server tự bỏ khi đọc file, ở đây phải tự làm)
-    const source = fs.readFileSync(filename, 'utf8').replace(/^\uFEFF/, '');
+    // Template con: ghép thẳng vào lúc build (Worker không có ổ đĩa để include lúc chạy)
+    const source = fs.readFileSync(filename, 'utf8').replace(/^\uFEFF/, '')
+        .replace(/<%- include\('([\w-]+)'\) %>/g, (_, f) => fs.readFileSync(path.join(ROOT, 'views', `${f}.ejs`), 'utf8'));
     const fn = ejs.compile(source, {
         client: true,          // xuất ra hàm JS độc lập (kèm hàm escape), không cần thư viện EJS lúc chạy
         _with: false,
@@ -63,12 +66,14 @@ for (const [name, file] of Object.entries(VIEWS)) {
 writeIfChanged(path.join(OUT, 'templates.js'), tpl);
 
 // ---------- 2. CSS (nén nhẹ, sẽ inline vào <head>) ----------
-const css = fs.readFileSync(path.join(ROOT, 'public', 'css', 'main.css'), 'utf8')
+const minifyCss = (file) => fs.readFileSync(path.join(ROOT, 'public', 'css', file), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/\s+/g, ' ')
     .replace(/\s*([{}:;,>])\s*/g, '$1')
     .replace(/;}/g, '}')
     .trim();
+const css = minifyCss('main.css');
+const storyCss = minifyCss('story.css'); // chỉ nhúng vào trang truyện nhiều chương
 
 // ---------- 3. SITES ----------
 const sitesRaw = JSON.parse(fs.readFileSync(path.join(ROOT, 'config', 'sites.json'), 'utf8'));
@@ -92,6 +97,7 @@ for (const f of fs.readdirSync(adsDir).filter(f => f.endsWith('.txt'))) {
 const assets =
     '// TỰ SINH bởi scripts/build.mjs - KHÔNG sửa tay.\n' +
     `export const CSS = ${JSON.stringify(css)};\n` +
+    `export const STORY_CSS = ${JSON.stringify(storyCss)};\n` +
     `export const SITES = ${JSON.stringify(sites)};\n` +
     `export const ADS_CONTENTS = ${JSON.stringify(contents)};\n` +
     `export const ADS_INDEX = ${JSON.stringify(index)};\n`;

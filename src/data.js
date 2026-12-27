@@ -241,6 +241,8 @@ export async function purgeArticle(env, base, articleId, slug, buildId) {
         cacheDelete(`${base}/__cache/news-list`),
         slug ? cacheDelete(`${html}/${slug}`) : false,
         cacheDelete(`${html}/`),
+        // Truyện: xóa luôn trang các chương (tối đa chương 30; đủ mọi chương thì Purge theo Tag)
+        ...(slug ? Array.from({ length: 29 }, (_, i) => cacheDelete(`${html}/${slug}/p/${i + 2}`)) : []),
         cacheDelete(`${base}/__cache/stale-written/${encodeURIComponent(`a:${articleId}`)}`),
         env.STALE ? env.STALE.delete(`a:${articleId}`).then(() => true).catch(() => false) : false
     ]);

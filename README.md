@@ -73,6 +73,14 @@ Ngoài ra `FALLBACK_TO_ORIGIN = "true"`: nếu Worker lỗi bất ngờ, request
 
 Domain mới vẫn phải được thêm vào `routes` mới chạy bằng Worker.
 
+## Truyện nhiều chương
+
+Bài có từ 2 dòng chương đứng riêng (`Chapter 1`, `Part 2: ...`, `Chương 3 - ...`) tự tách mỗi chương 1 trang. Bài thường không đổi gì.
+
+- Link: chương 1 = link bài như cũ, chương N = `<link bài>/p/N` (giống MGID, để đổi domain qua lại link vẫn đúng chương). Thống kê view bên APITCT (`ViewStatisticAppService.WithoutChapter`) bỏ phần `/p/N` để cộng view vào đúng bài.
+- Code: `src/story.js` (tách chương), `views/story-toc.ejs` (chương trước/sau, mục lục), `public/css/story.css` (chỉ nhúng vào trang truyện).
+- Purge theo tag `a-<12 ký tự cuối>` xóa luôn mọi chương.
+
 ## Thời gian cache
 
 | Trang | Ở Cloudflare | Ở trình duyệt người đọc |

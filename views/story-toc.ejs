@@ -1,0 +1,67 @@
+<% if (story.prev) { %>
+<nav class="story-nav<%= story.prev.number > 1 ? ' two' : '' %>">
+    <a href="<%= story.prev.url %>" rel="prev"><small>Previous chapter</small><b><%= story.prev.title %></b></a>
+    <% if (story.prev.number > 1) { %><a href="<%= story.toc[0].url %>"><small>Start of story</small><b><%= article.name %></b></a><% } %>
+</nav>
+<% } %>
+<% if (story.next.length) { %>
+<section class="story-next">
+    <h2>Next Chapters</h2>
+    <div class="story-cards">
+        <% story.next.forEach(function (c, i) { %>
+        <a href="<%= c.url %>"<%- i === 0 ? ' rel="next"' : '' %>><% if (article.avatarLink) { %><img src="<%= article.avatarLink %>" alt="" width="160" height="120" loading="lazy" decoding="async"><% } %><span><%= c.title %></span></a>
+        <% }); %>
+    </div>
+</section>
+<% } %>
+
+<button type="button" class="toc-open" id="tocOpen" aria-label="Table of contents">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h11M4 17h6"/></svg><%= story.number %>/<%= story.total %>
+</button>
+<div class="toc" id="toc">
+    <div class="toc-panel" role="dialog" aria-label="Table of contents">
+        <div class="toc-head">
+            <div><b><%= article.name %></b><small><%= story.total %> chapters</small></div>
+            <button type="button" class="toc-close" id="tocClose" aria-label="Close">&times;</button>
+        </div>
+        <% if (story.total > 10) { %><input type="search" class="toc-search" id="tocSearch" placeholder="Search chapter..." aria-label="Search chapter" autocomplete="off"><% } %>
+        <ol class="toc-list" id="tocList">
+            <% story.toc.forEach(function (c) { %>
+            <li<%- c.number === story.number ? ' class="active" aria-current="page"' : '' %>><a href="<%= c.url %>"><i><%= String(c.number).padStart(2, '0') %></i><span><%= c.title %></span></a></li>
+            <% }); %>
+        </ol>
+    </div>
+</div>
+<script>
+(function () {
+  var btn = document.getElementById('tocOpen'), toc = document.getElementById('toc'), list = document.getElementById('tocList');
+  var search = document.getElementById('tocSearch'), items = [].slice.call(list.children);
+  function pin() { var a = list.querySelector('.active'); if (a) list.scrollTop = a.offsetTop; }
+  function filter() {
+    var q = search.value.trim().toLowerCase();
+    items.forEach(function (li) { li.style.display = li.textContent.toLowerCase().indexOf(q) < 0 ? 'none' : ''; });
+  }
+  function show(on) {
+    if (on && matchMedia('(min-width: 1200px)').matches) return; // máy tính: mục lục luôn hiện sẵn
+    toc.classList.toggle('open', on);
+    document.body.style.overflow = on ? 'hidden' : '';
+    if (on) { if (search) { search.value = ''; filter(); } pin(); }
+  }
+  // Nút nổi: đọc xuống thì ẩn cho khỏi che chữ/quảng cáo, vuốt ngược lên thì hiện
+  var last = scrollY, first = document.getElementById('tocTop');
+  addEventListener('scroll', function () {
+    var y = scrollY;
+    if (Math.abs(y - last) < 8) return;
+    btn.classList.toggle('on', y < last && first.getBoundingClientRect().bottom < 0);
+    last = y;
+  }, { passive: true });
+  btn.addEventListener('click', function () { show(true); });
+  first.addEventListener('click', function () { show(true); });
+  document.getElementById('tocClose').addEventListener('click', function () { show(false); });
+  toc.addEventListener('click', function (e) { if (e.target === toc) show(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') show(false); });
+  addEventListener('pageshow', function (e) { if (e.persisted) show(false); });
+  if (search) search.addEventListener('input', filter);
+  pin();
+})();
+</script>

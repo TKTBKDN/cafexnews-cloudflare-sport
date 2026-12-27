@@ -2,12 +2,12 @@
  * Render trang bằng template đã biên dịch sẵn (src/generated/templates.js)
  */
 import * as T from './generated/templates.js';
-import { CSS } from './generated/assets.js';
+import { CSS, STORY_CSS } from './generated/assets.js';
 
 export function renderPage(view, data, siteConfig, host) {
     const locals = { ...data, siteConfig, currentHost: host };
     const body = T[view](locals);
-    return T.layout({ ...locals, body, inlineCss: CSS });
+    return T.layout({ ...locals, body, inlineCss: data.story ? CSS + STORY_CSS : CSS });
 }
 
 /**

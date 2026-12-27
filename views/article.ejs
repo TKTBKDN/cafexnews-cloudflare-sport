@@ -26,7 +26,9 @@ var jsonLd = {
   <%- siteConfig.ads.beforeTitle %>
 
   <header>
-    <h1><%= article.name %></h1>
+    <% if (story) { %><div class="story-crumb"><a href="<%= story.toc[0].url %>"><%= article.name %></a><i>/</i><button type="button" id="tocTop" aria-label="Table of contents">Chapter <%= story.number %> / <%= story.total %></button></div>
+    <div class="story-progress" role="progressbar" aria-valuemin="1" aria-valuemax="<%= story.total %>" aria-valuenow="<%= story.number %>"><div style="width:<%= story.percent %>%"></div></div>
+    <% } %><h1><%= story ? story.title : article.name %></h1>
     <div class="byline">
       <strong><%= siteConfig.siteName %></strong>
       <time datetime="<%= article.dateTimeStart %>"><%= stamp(article.dateTimeStart) %></time>
@@ -36,7 +38,7 @@ var jsonLd = {
 
   <%- siteConfig.ads.afterTitle %>
 
-  <% if (article.avatarLink) { %>
+  <% if (article.avatarLink && (!story || story.number === 1)) { %>
   <figure class="hero">
     <img src="<%= article.avatarLink %>" alt="<%= article.name.substring(0, 100) %>" width="1200" height="675" fetchpriority="high">
   </figure>
@@ -75,7 +77,7 @@ var jsonLd = {
   })();
   </script>
 
-  <% if (hasSecondArticle && secondArticle) { %>
+  <% if (story) { %><%- include('story-toc') %><% } %><% if (hasSecondArticle && secondArticle) { %>
   <%#
     Bài viết thứ 2 nằm trong <template>: trình duyệt KHÔNG dựng DOM, KHÔNG tải ảnh
     cho tới khi gọi toggleSecondArticle() (ví dụ từ nút id="btnContinue").

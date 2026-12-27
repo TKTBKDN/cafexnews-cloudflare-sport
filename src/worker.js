@@ -6,6 +6,7 @@ import { getSiteConfig } from './site-config.js';
 import { fetchNewsList, fetchArticle, purgeArticle } from './data.js';
 import { insertContentAds, lazyImages, readingMinutes } from './content.js';
 import { renderPage, htmlResponse } from './render.js';
+import { splitChapters, buildStory, chapterPath, excerpt } from './story.js';
 import { ADS_CONTENTS, ADS_INDEX, BUILD_ID } from './generated/assets.js';
 
 export default {
@@ -97,7 +98,19 @@ async function handle(request, env, ctx) {
         if (!/^[a-f0-9]{12}$/i.test(articleId)) {
             return finish(errorPage(404, 'Page not found', 'This story does not exist or the link is incorrect.', site, host), isHead);
         }
-        return cachedHtml(request, ctx, isHead, () => renderArticle(env, ctx, base, host, site, slug, articleId));
+        return cachedHtml(request, ctx, isHead, () => renderArticle(env, ctx, base, host, site, slug, articleId, 1));
+    }
+
+    // ---------- Chương 2 trở đi của truyện: /<slug bài>/p/2 như MGID (chương 1 = chính link bài) ----------
+    const c = path.match(/^\/([^/]+)\/p\/(\d{1,4})$/);
+    if (c) {
+        const slug = decodeURIComponent(c[1]);
+        const articleId = slug.slice(-12);
+        if (/^[a-f0-9]{12}$/i.test(articleId)) {
+            const number = parseInt(c[2], 10);
+            if (number < 2) return finish(redirect(chapterPath(slug, 1)), isHead);
+            return cachedHtml(request, ctx, isHead, () => renderArticle(env, ctx, base, host, site, slug, articleId, number));
+        }
     }
 
     return finish(errorPage(404, 'Page not found', 'The page you are looking for does not exist.', site, host), isHead);
@@ -156,6 +169,10 @@ function finish(res, isHead) {
     return isHead ? new Response(null, res) : res;
 }
 
+function redirect(location) {
+    return new Response(null, { status: 302, headers: { Location: location, 'Cache-Control': 'no-store' } });
+}
+
 function errorPage(status, title, message, site, host) {
     const html = renderPage('error', { title, message }, site, host);
     return htmlResponse(html, status, 0, status === 503 ? { 'Retry-After': '60' } : {});
@@ -188,7 +205,7 @@ async function renderHome(env, ctx, base, host, site) {
 }
 
 // ---------- Render bài viết ----------
-async function renderArticle(env, ctx, base, host, site, slug, articleId) {
+async function renderArticle(env, ctx, base, host, site, slug, articleId, number) {
     const result = await fetchArticle(env, ctx, base, articleId);
 
     if (!result || !result.articles || result.articles.length === 0) {
@@ -200,14 +217,25 @@ async function renderArticle(env, ctx, base, host, site, slug, articleId) {
     const main = result.articles[0];
     const second = result.hasSecondArticle ? result.articles[1] : null;
 
+    // Truyện nhiều chương -> mỗi chương 1 trang; bài thường -> story = null, trang giữ nguyên như cũ
+    let content = lazyImages(main.content);
+    const chapters = splitChapters(content);
+    const total = chapters ? chapters.length : 1;
+    if (number > total) return redirect(chapterPath(slug, total)); // số chương quá lớn -> chương cuối, như MGID
+    const story = chapters && buildStory(chapters, number, slug);
+    if (story) content = chapters[number - 1].content;
+    // Bài phụ chỉ nằm ở chương cuối, không chen ngang truyện
+    const showSecond = result.hasSecondArticle && (!story || number === story.total);
+
     const html = renderPage('article', {
         title: main.name,
-        description: main.summary || main.name.substring(0, 160),
-        article: { ...main, content: insertContentAds(lazyImages(main.content), site.ads.contentAds) },
-        readingTime: readingMinutes(main.content),
+        description: (number > 1 && excerpt(content)) || main.summary || main.name.substring(0, 160),
+        story,
+        article: { ...main, content: insertContentAds(content, site.ads.contentAds) },
+        readingTime: readingMinutes(content),
         secondArticle: second ? { ...second, content: lazyImages(second.content) } : null,
-        hasSecondArticle: result.hasSecondArticle,
-        canonical: `https://${host}/${slug}`,
+        hasSecondArticle: showSecond,
+        canonical: `https://${host}/${slug}${number > 1 ? `/p/${number}` : ''}`,
         publishedDate: main.dateTimeStart
     }, site, host);
 
