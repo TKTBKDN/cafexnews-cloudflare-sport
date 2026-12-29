@@ -90,16 +90,17 @@ export function splitChapters(html) {
     return chapters;
 }
 
-const NEXT_CARDS = 6;
-
 /** Link 1 chương (chương 1 dùng chính link bài) */
 export function chapterPath(slug, number) {
     return `/${encodeURIComponent(slug)}${number > 1 ? `/p/${number}` : ''}`;
 }
 
-/** Dữ liệu cho template: chương đang đọc, mục lục, chương trước, các chương sau */
+/**
+ * Dữ liệu cho template: chương đang đọc, mục lục, chương trước, chương kế tiếp.
+ * Chỉ mở tới chương kế tiếp; các chương xa hơn bị khóa (url = null, không có link trong trang) để người đọc đi lần lượt.
+ */
 export function buildStory(chapters, number, slug) {
-    const toc = chapters.map((c, i) => ({ number: i + 1, title: c.title, url: chapterPath(slug, i + 1) }));
+    const toc = chapters.map((c, i) => ({ number: i + 1, title: c.title, url: i <= number ? chapterPath(slug, i + 1) : null }));
     return {
         number,
         total: chapters.length,
@@ -107,7 +108,7 @@ export function buildStory(chapters, number, slug) {
         percent: Math.round(number / chapters.length * 1000) / 10,
         toc,
         prev: toc[number - 2] || null,
-        next: toc.slice(number, number + NEXT_CARDS)
+        next: toc[number] || null
     };
 }
 

@@ -4,13 +4,11 @@
     <% if (story.prev.number > 1) { %><a href="<%= story.toc[0].url %>"><small>Start of story</small><b><%= article.name %></b></a><% } %>
 </nav>
 <% } %>
-<% if (story.next.length) { %>
+<% if (story.next) { %>
 <section class="story-next">
-    <h2>Next Chapters</h2>
+    <h2>Next Chapter</h2>
     <div class="story-cards">
-        <% story.next.forEach(function (c, i) { %>
-        <a href="<%= c.url %>"<%- i === 0 ? ' rel="next"' : '' %>><% if (article.avatarLink) { %><img src="<%= article.avatarLink %>" alt="" width="160" height="120" loading="lazy" decoding="async"><% } %><span><%= c.title %></span></a>
-        <% }); %>
+        <a href="<%= story.next.url %>" rel="next"><% if (article.avatarLink) { %><img src="<%= article.avatarLink %>" alt="" width="160" height="120" loading="lazy" decoding="async"><% } %><span><%= story.next.title %></span></a>
     </div>
 </section>
 <% } %>
@@ -27,7 +25,7 @@
         <% if (story.total > 10) { %><input type="search" class="toc-search" id="tocSearch" placeholder="Search chapter..." aria-label="Search chapter" autocomplete="off"><% } %>
         <ol class="toc-list" id="tocList">
             <% story.toc.forEach(function (c) { %>
-            <li<%- c.number === story.number ? ' class="active" aria-current="page"' : '' %>><a href="<%= c.url %>"><i><%= String(c.number).padStart(2, '0') %></i><span><%= c.title %></span></a></li>
+            <li<%- c.number === story.number ? ' class="active" aria-current="page"' : '' %>><a<%- c.url ? ' href="' + c.url + '"' : ' aria-disabled="true" title="Read the previous chapters first"' %>><i><%= String(c.number).padStart(2, '0') %></i><span><%= c.title %></span><% if (!c.url) { %><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Locked"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><% } %></a></li>
             <% }); %>
         </ol>
     </div>

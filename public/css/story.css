@@ -15,7 +15,7 @@
 .story-nav small { font: 700 .6875rem/1.2 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); }
 .story-nav b { font: 600 1rem/1.35 var(--serif); }
 
-/* Các chương tiếp theo */
+/* Chương kế tiếp */
 .story-next { margin-top: 2.25rem; clear: both; }
 .story-next h2 { margin-bottom: 1rem; padding-top: .625rem; border-top: 4px solid var(--rule-strong); font: 700 1.5rem/1.2 var(--serif); letter-spacing: -.01em; }
 .story-cards { display: grid; gap: .75rem; }
@@ -43,12 +43,17 @@
 .toc-list a { display: flex; align-items: center; gap: .75rem; padding: .625rem 1rem; }
 .toc-list i { flex-shrink: 0; min-width: 1.75rem; font: 700 1.125rem/1.6 var(--serif); color: var(--accent); }
 .toc-list span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 .9375rem/1.4 var(--sans); color: var(--ink-2); }
-.toc-list a:hover, .toc-list .active a { background: var(--tint); }
+.toc-list a[href]:hover, .toc-list .active a { background: var(--tint); }
 .toc-list .active a { box-shadow: inset 3px 0 0 var(--accent); }
 .toc-list .active span { color: var(--ink); font-weight: 700; }
 
+/* Chương còn khóa: phải đọc lần lượt */
+.toc-list a:not([href]) { cursor: not-allowed; color: var(--ink-3); }
+.toc-list a:not([href]) i, .toc-list a:not([href]) span { opacity: .5; }
+.toc-list svg { flex-shrink: 0; }
+
 @media (min-width: 640px) {
-    .story-nav.two, .story-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .story-nav.two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
 }
 @media (min-width: 1200px) {
     .toc-open, .toc-close, .toc-search { display: none; }
