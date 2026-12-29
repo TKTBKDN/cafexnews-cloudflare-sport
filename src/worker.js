@@ -6,7 +6,7 @@ import { getSiteConfig } from './site-config.js';
 import { fetchNewsList, fetchArticle, purgeArticle } from './data.js';
 import { insertContentAds, lazyImages, readingMinutes } from './content.js';
 import { renderPage, htmlResponse } from './render.js';
-import { splitChapters, buildStory, chapterPath, excerpt } from './story.js';
+import { splitChapters, buildStory, chapterPath, excerpt, chapterPageTitle } from './story.js';
 import { ADS_CONTENTS, ADS_INDEX, BUILD_ID } from './generated/assets.js';
 
 export default {
@@ -228,7 +228,7 @@ async function renderArticle(env, ctx, base, host, site, slug, articleId, number
     const showSecond = result.hasSecondArticle && (!story || number === story.total);
 
     const html = renderPage('article', {
-        title: main.name,
+        title: number > 1 ? chapterPageTitle(story.title, main.name) : main.name,
         description: (number > 1 && excerpt(content)) || main.summary || main.name.substring(0, 160),
         story,
         article: { ...main, content: insertContentAds(content, site.ads.contentAds) },

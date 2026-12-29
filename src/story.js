@@ -111,6 +111,18 @@ export function buildStory(chapters, number, slug) {
     };
 }
 
+/**
+ * Tiêu đề trang (thẻ title / og:title) khi mở hoặc chia sẻ từ chương 2: tên của chính chương đó.
+ * Chương chỉ ghi "Chapter 2" không có tên -> ghép thêm tên truyện, bỏ "Chapter 1:" ở đầu tên bài nếu có.
+ */
+const CHAPTER_NO = new RegExp(TITLE.source + '[\\s:.\\-–—|)]*', 'i');
+export function chapterPageTitle(chapterTitle, articleName) {
+    if (chapterTitle.replace(CHAPTER_NO, '')) return chapterTitle;
+    const name = String(articleName || '').normalize('NFC').trim().replace(CHAPTER_NO, '');
+    const head = chapterTitle.replace(/[\s:.\-–—|)]+$/, '');
+    return name ? `${head} - ${name}` : head;
+}
+
 /** Mô tả ngắn của chương (thẻ description / og:description) */
 export function excerpt(html) {
     return textOf(html, ' ').slice(0, 160);
